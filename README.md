@@ -10,11 +10,11 @@
 
 **Activate** — a dark glass pill in the top-right corner. Click it or press `M`, then click anywhere on the page to start dropping pins.
 
-![Empty state — toggle ON, annotation panel ready](screenshots/01-empty-state.png)
+![Empty state — toggle ON, annotation panel ready](https://raw.githubusercontent.com/xuxinmaxen/html-mark/main/screenshots/01-empty-state.png)
 
 **Annotate** — every click drops a coral-gradient pin and opens an inline note popup. Press `Enter` to save, the pin gets a small coral dot indicating "has note." Notes accumulate in the side panel — click "Copy all" to grab them as Markdown.
 
-![Pinning in action — two pins with notes, popup open for #2](screenshots/02-with-pins.png)
+![Pinning in action — two pins with notes, popup open for #2](https://raw.githubusercontent.com/xuxinmaxen/html-mark/main/screenshots/02-with-pins.png)
 
 The output you'd paste into Notion / Linear / Lark:
 
@@ -169,6 +169,7 @@ html-mark/
 
 ## Versions
 
+- **1.1.1** (2026-05-19) — Embed demo screenshots in SKILL.md (the page ClawHub renders) using absolute GitHub raw URLs, so images are visible on both GitHub and ClawHub. Swap screenshot filenames to match content.
 - **1.1.0** (2026-05-19) — Add demo screenshots, all docs translated to English. No runtime changes.
 - **1.0.0** (2026-05-19) — Initial release: glass UI, coral pins, inline note popups, draggable panel, Markdown/Plain/JSON export, keyboard shortcuts. (Originally published under the `mark-mode` slug; renamed to `html-mark` to make scope clearer.)
 

@@ -1,6 +1,6 @@
 ---
 name: html-mark
-version: 1.1.0
+version: 1.1.1
 title: HTML Mark — Click-to-annotate overlay for HTML prototypes
 description: Drop coral-gradient pins on any HTML page, write feedback in an inline glass note popup, copy out as Markdown / Plain / JSON for design review. Glass-morphism aesthetic, keyboard-friendly, self-contained single file.
 author: xuxinmaxen
@@ -26,6 +26,26 @@ examples:
 ---
 
 # HTML Mark — click-to-annotate overlay
+
+## Demo
+
+**Activate** — a dark glass pill in the top-right corner. Click it or press `M`, then click anywhere on the page to start dropping pins.
+
+![Empty state — toggle ON, annotation panel ready](https://raw.githubusercontent.com/xuxinmaxen/html-mark/main/screenshots/01-empty-state.png)
+
+**Annotate** — every click drops a coral-gradient pin and opens an inline note popup. Press `Enter` to save, and the pin gains a small coral dot indicating "has note." Notes accumulate in the side panel; "Copy all" exports them as Markdown / Plain / JSON.
+
+![Pinning in action — two pins with notes, popup open for #2](https://raw.githubusercontent.com/xuxinmaxen/html-mark/main/screenshots/02-with-pins.png)
+
+The copied output (Markdown) you'd paste into Notion / Linear / Lark:
+
+```markdown
+**1.** change the color to red
+   <sub>#header_logo · `#header_logo`</sub>
+
+**2.** add more picture
+   <sub>[data-mm-label] · `[data-mm-label]`</sub>
+```
 
 ## When to invoke
 
@@ -132,6 +152,7 @@ After injection, ask the user to open the HTML and confirm:
 - **2026-05-19 (v1.0.0)**: Increased contrast on toggle and serial badges (deeper coral, more saturation). First public release on ClawHub under slug `mark-mode`.
 - **2026-05-19 (slug rename)**: Renamed slug `mark-mode` → `html-mark` for clearer scope. GitHub repo `xuxinmaxen/html-mark` created. CSS class prefix `.mm-*` kept unchanged (implementation detail, decoupled from public slug).
 - **2026-05-19 (v1.1.0)**: Added demo screenshots, translated all docs to English. No runtime changes.
+- **2026-05-19 (v1.1.1)**: Moved screenshot embeds into SKILL.md (the page ClawHub renders) using absolute GitHub raw URLs so images are visible on both GitHub and ClawHub. Swap screenshot filenames so they match their content.
 
 ## Consistency notes
 
