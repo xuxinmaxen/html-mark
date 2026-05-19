@@ -1,6 +1,6 @@
 ---
 name: html-mark
-version: 1.0.0
+version: 1.1.0
 title: HTML Mark — Click-to-annotate overlay for HTML prototypes
 description: Drop coral-gradient pins on any HTML page, write feedback in an inline glass note popup, copy out as Markdown / Plain / JSON for design review. Glass-morphism aesthetic, keyboard-friendly, self-contained single file.
 author: xuxinmaxen
@@ -19,65 +19,72 @@ permissions:
   - read
   - write
 examples:
-  - input: "给这个 HTML 加上 html-mark 标注功能"
+  - input: "Add html-mark to this HTML"
     output: "Inject html-mark.js as a <script> block before </body>. A glass toggle appears top-right; clicking any element drops a coral pin and opens an inline note popup."
-  - input: "Generate a html-mark bookmarklet I can use on any web page"
-    output: "Returns a base64-encoded self-contained bookmarklet (no external host required) that loads the full html-mark runtime into any page."
+  - input: "Generate a self-contained html-mark bookmarklet I can use on any web page"
+    output: "Returns a base64-encoded bookmarklet (no external host required) that loads the full runtime into any page."
 ---
 
 # HTML Mark — click-to-annotate overlay
 
 ## When to invoke
 
-任何下面情况触发：
-- 用户要给一个 HTML 原型（design mockup、Figma export、static prototype）加"标注/打点"能力
-- 用户说"加 mark mode"、"评审打点"、"click annotate"、"annotation pins"
-- 用户要做 review 流程：在原型上点点点 → 写下评审意见 → 复制 Markdown → 发给 PM/设计/开发
-- 用户想要一个 bookmarklet，能在任意网页上打点
+Trigger this skill when:
+- The user wants to add review-style annotation capability to an HTML prototype (design mockup, Figma export, static page).
+- The user is preparing to do design review: click → write feedback → copy → paste to PM / designer / engineer.
+- The user wants a bookmarklet they can run on any web page to pin-annotate it.
 
-## 这个 skill 提供什么
+**Trigger keywords** (both English and 中文 should fire):
+- English: "add html-mark", "add mark mode", "add annotation pins", "click annotate", "let me mark up this HTML for review", "generate a mark-mode bookmarklet"
+- 中文: "加 html-mark"、"加 mark mode"、"评审打点"、"标注模式"、"打点功能"、"给这个 HTML 加上标注"
 
-一个 single-file 自包含脚本（`html-mark.js`），注入后会：
-- 在页面右上角放一个**深色玻璃胶囊** toggle（`● Mark` / `● Marking`），ON 时灰 dot → 珊瑚渐变发光 dot + 蜜色文字
-- 开启后，光标变 crosshair，点击任意元素 → 落一个 22px **珊瑚渐变球**（`#ff8d6b → #ffaf7a → #ffc890`），带 scale 弹入动画
-- **落 pin 后立即在旁边弹一个玻璃 note popup**，textarea 输入"这里要改什么"（Enter 保存 / Esc 取消 / 点外面自动保存）。这是和评审场景的核心连接点
-- 右下角浮一个 Annotations 玻璃面板（可拖拽、可折叠成单行徽章），列出所有 pin 的 note + 元素标签
-- Hover panel item → 对应 pin 放大 + 目标元素加珊瑚 outline，便于对照
-- 点击 panel item / 点 pin 都能重新打开 note popup 编辑
-- "Copy all" 支持 **Markdown / Plain / JSON** 三种格式，把 note 当主体、元素描述作 meta：
+## What this skill provides
+
+A single-file self-contained runtime (`html-mark.js`). After injection it gives the page:
+
+- A **dark glass toggle pill** in the top-right (`● Mark` / `● Marking`). OFF = gray dot; ON = glowing coral-gradient dot + honey text.
+- When ON, the cursor becomes a crosshair. Clicking any element drops a **22px coral-gradient orb** (`#ff8d6b → #ffaf7a → #ffc890`) with a scale-bounce entry animation.
+- **An inline glass note popup pops open next to the pin** — type "what should change here," press `Enter` to save, `Esc` / click outside to cancel-or-autosave. This is the core review connection point.
+- A glass **Annotations panel** floats bottom-right — draggable, collapsible to a single-row badge. Lists every pin's note + element label.
+- **Hover a panel item** → corresponding pin scales up, target element gets a coral outline (visual cross-reference).
+- Clicking a panel item or the pin itself re-opens the note popup for editing.
+- **"Copy all"** supports three formats — note is the body, element description goes to a sub-line of meta:
   ```markdown
-  **1.** 这里文案需要更短，不超过 8 个字
+  **1.** This copy needs to be shorter — 8 chars max
      <sub>Button · "Get Started Free" · `button.btn-primary`</sub>
   ```
-- 键盘交互：`M` toggle、`Esc` 退出 / 关 popup、`Backspace` 删除最后一个 pin、`Enter` 保存 note、`Shift+Enter` 换行
-- 单 pin 右上角珊瑚小圆点 = 已有备注；面板右上 `−` 折叠、`Clear` 清空、单 item hover 出 `×` 单删
-- 有备注的 list item 左侧有珊瑚渐变色条作为视觉锚点
+- Keyboard: `M` toggle, `Esc` exit / close popup, `Backspace` delete last pin, `Enter` save note, `Shift+Enter` newline.
+- A pin with a saved note wears a coral light-dot on its top-right corner.
+- Panel: `−` collapses, `Clear` empties all, `×` (on hover) removes one item.
+- Panel list items with notes have a vertical coral gradient bar on the left as a visual anchor.
 
-**视觉风格**：深色玻璃 toggle + 半透明白玻璃面板 + 珊瑚→桃→蜜的暖色渐变 accent。整体走 glassmorphism 高质感路线，与目标页面叠加时既醒目又不抢戏（特别适合品牌站、设计稿、米白 / 暖色调系页面）。
+**Visual style**: dark glass toggle + translucent white glass panels + coral → peach → honey warm gradient accent. Glassmorphism aesthetic — prominent without competing with the target page (especially well-suited to brand sites, premium designs, light / warm-tone palettes).
 
-## 怎么用（按场景）
+## Usage scenarios
 
-### 场景 A：单个 HTML 文件原型（最常见）
+### Scenario A — single HTML prototype file (most common)
 
-**默认动作：把整个脚本内联到目标 HTML 的 `</body>` 前**（保持 HTML 自包含，便于发给同事）。
+**Default action: inline the runtime as a `<script>` block before the target HTML's `</body>`** (keeps the HTML self-contained so the user can email or AirDrop it).
 
 ```bash
 cat ~/.claude/skills/html-mark/html-mark.js
 ```
 
-然后用 Edit 把整个脚本包在 `<script>...</script>` 标签里，插入到目标 HTML 的 `</body>` 前。**不要做任何裁剪**——脚本已经全自包含（CSS 也在里面，DOM 自己注入，`.mm-*` 前缀隔离）。
+Then use Edit to wrap the runtime in `<script>…</script>` and insert before `</body>`. **Do not trim anything** — the script is fully self-contained (CSS is inlined, DOM is self-injected, all class names use the `.mm-*` prefix for isolation).
 
-### 场景 B：多个 HTML 共用 / 项目里已有 JS 资源管理
+### Scenario B — multi-page project with a JS asset pipeline
 
-把 `html-mark.js` 拷到项目根目录或 assets 目录，在 HTML 里加：
+Copy `html-mark.js` to project root or assets folder, then in each HTML:
+
 ```html
 <script src="./html-mark.js"></script>
 ```
-脚本会自动初始化。
 
-### 场景 C：任意网页 / 没有源代码权限（bookmarklet）
+It auto-initializes on load.
 
-如果用户说"我想在线上页面打点"，生成一个 base64 自包含 bookmarklet：
+### Scenario C — any URL, no source access (bookmarklet)
+
+If the user says "I want to mark up a live web page / a competitor site," generate a base64 self-contained bookmarklet:
 
 ```bash
 echo "javascript:$(python3 -c "
@@ -87,37 +94,46 @@ print(urllib.parse.quote(js, safe=''))
 ")"
 ```
 
-也可托管到 GitHub Pages / gist / Vercel，然后用引用版：
+Alternatively, host on GitHub Pages / gist / Vercel and use the short-reference variant:
+
 ```javascript
 javascript:(function(){if(window.__markModeLoaded)return;var s=document.createElement('script');s.src='https://YOUR_HOST/html-mark.js';document.head.appendChild(s);})();
 ```
 
-## 可选：自定义 pin 标签
+## Optional: custom pin labels
 
-如果用户的 HTML 有无 id 无 class 的语义不明元素（比如 `.card` 里嵌一堆 div），让用户在该元素加 `data-mm-label="My Section"` 属性，pin 就会用这个 label。skill 已支持，不用改脚本。
+If the target HTML has semantically opaque elements (a `<div>` representing a card without an `id` or meaningful class), add `data-mm-label="My Section"` and the pin will use that verbatim. The runtime already supports this — no need to change the script.
 
-## 不要做什么
+## What NOT to do
 
-- ❌ 不要重写脚本内容——已经在 `html-mark.js` 里调试好了，直接用
-- ❌ 不要拆分 CSS 出来——脚本自己注入 `<style>`，已经全包了
-- ❌ 不要把 toggle 按钮硬编码到目标 HTML 的菜单栏里——脚本自己以 `position: fixed` 浮动添加
-- ❌ 不要试图把 panel 改成"side drawer"或换位置（除非用户明确要求）——右下浮窗已经是验证过的最佳位置
+- ❌ Don't rewrite the script — it's been tuned in `html-mark.js`, use as-is.
+- ❌ Don't split the CSS out — the script injects its own `<style>` tag, everything is self-contained.
+- ❌ Don't hardcode the toggle button into the target HTML's nav — the script floats it via `position: fixed`.
+- ❌ Don't try to convert the panel to a "side drawer" or move its location (unless the user explicitly asks) — bottom-right floating is the validated default.
 
-## 调用后的验证
+## Verification
 
-让用户打开 HTML，确认：
-1. 右上角看到深色玻璃胶囊 `● Mark`（灰 dot）
-2. 点 toggle 或按 `M` → 变 `● Marking`（dot 是发光的珊瑚渐变，文字是蜜色），光标变 crosshair，右下角玻璃面板出现
-3. 在页面任意位置点击 → 落一个珊瑚渐变 pin（带 scale 弹入），**同时旁边弹出玻璃 note popup**（textarea + 提示 `↵ save · ⇧↵ newline · Esc close`）
-4. 输入备注 → 按 Enter → popup 关闭，pin 右上角出现珊瑚小光点（已有备注标识）
-5. Hover panel 的某个 item → 对应 pin 放大、目标元素加珊瑚色 outline
-6. Copy all（默认 Markdown）→ 弹深色玻璃 toast `✓ N annotations copied as MD`，剪贴板里是带 note 的 Markdown
-7. 按 `Esc` 退出 mark mode；按 `Backspace`（mark mode 开启时）删除最后一个 pin
-8. 拖拽 panel 顶部 → panel 跟随移动；点右上 `−` → 折叠成单行徽章
+After injection, ask the user to open the HTML and confirm:
 
-## 历史最佳实践
+1. Dark glass capsule `● Mark` appears top-right (gray dot).
+2. Click the pill or press `M` → becomes `● Marking` (glowing coral dot, honey text), cursor → crosshair, glass annotation panel appears bottom-right.
+3. Click anywhere on the page → coral-gradient pin drops with a bounce animation, **glass note popup opens beside it** (textarea + hint `↵ save · ⇧↵ newline · Esc close`).
+4. Type a note → press `Enter` → popup closes, pin gains a coral dot on its corner (has-note indicator).
+5. Hover a panel item → corresponding pin scales up, target element gets a coral outline.
+6. Click `Copy all` (default Markdown) → dark glass toast `✓ N annotations copied as MD`, clipboard contains formatted Markdown.
+7. Press `Esc` → mark mode off; press `Backspace` while ON → deletes the most recent pin.
+8. Drag the panel header → panel moves; click `−` → collapses to a single-row badge.
 
-- **2026-05-17**: 第一次给 Deeplumen Shopify App 原型加 mark mode，让产品和顾问的 review 反馈从"截图 + 文字描述"变成"点点点 → 一键复制"，沟通效率提升明显。
-- **2026-05-18 (大改版)**: 最大的体验断层是「pin 只记录 DOM 描述、没法写评审意见」——升级为**落 pin 立即弹 note popup**，把"我对这里有什么意见"作为一等公民。加键盘交互（M/Esc/Backspace/Enter）、panel 可拖拽可折叠、hover 高亮目标元素、Markdown/Plain/JSON 三种导出。
-- **2026-05-18 (视觉升级)**: 风格从"编辑式克制"换成 **glassmorphism + 珊瑚渐变**。Toggle 反相成深色玻璃保证存在感，pin 改为珊瑚→桃→蜜的渐变光球，note popup / panel 用真毛玻璃（`backdrop-filter: blur + saturate`）。加 pin 弹入和 popup 缩放微动效。
-- 一致性：所有 html-mark UI 都用 `.mm-*` 前缀的 class 名，不会和目标 HTML 已有 class 冲突。
+## Version history
+
+- **2026-05-17**: First iteration on the Deeplumen Shopify App prototype. Transformed reviewer feedback from "screenshots + verbose text" to "click → one-key copy." Major communication efficiency win — the skill is consolidated from that workflow.
+- **2026-05-18 (major refactor)**: The core UX gap was "pins recorded DOM descriptions but had nowhere to write review feedback." Fixed by adding the **inline note popup that opens immediately after dropping a pin** — making "what I think about this" a first-class citizen. Plus keyboard shortcuts (M/Esc/Backspace/Enter), draggable & collapsible panel, hover-to-highlight target element, and Markdown/Plain/JSON export.
+- **2026-05-18 (visual redesign)**: Switched from "editorial restraint" (cream + bronze + charcoal) to **glassmorphism + coral gradient**. Toggle inverted to dark glass for stronger presence, pins became coral→peach→honey gradient orbs, note popup and panel adopted real backdrop-filter blur. Added pin-bounce and popup-scale micro-animations.
+- **2026-05-19 (v1.0.0)**: Increased contrast on toggle and serial badges (deeper coral, more saturation). First public release on ClawHub under slug `mark-mode`.
+- **2026-05-19 (slug rename)**: Renamed slug `mark-mode` → `html-mark` for clearer scope. GitHub repo `xuxinmaxen/html-mark` created. CSS class prefix `.mm-*` kept unchanged (implementation detail, decoupled from public slug).
+- **2026-05-19 (v1.1.0)**: Added demo screenshots, translated all docs to English. No runtime changes.
+
+## Consistency notes
+
+- All UI elements use `.mm-*` class prefixes — guaranteed not to collide with the target HTML's CSS.
+- Internal flag `window.__markModeLoaded` is preserved (legacy name from initial release) so re-injection is idempotent.

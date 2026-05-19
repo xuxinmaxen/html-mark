@@ -15,12 +15,6 @@ This works, but requires you to host `html-mark.js` somewhere (GitHub Pages / gi
 ## Prompt
 
 ```
-帮我生成一个 html-mark 的 self-contained bookmarklet
-```
-
-or
-
-```
 Generate a self-contained html-mark bookmarklet I can drag to my browser
 ```
 

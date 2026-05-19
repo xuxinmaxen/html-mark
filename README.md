@@ -1,65 +1,78 @@
 # HTML Mark
 
-> **Click-to-annotate overlay for HTML prototypes.** Drop coral-gradient pins on any element, write feedback inline, copy as Markdown / Plain / JSON.
+> **Click-to-annotate overlay for any HTML page.** Drop coral-gradient pins on any element, write feedback inline, copy out as Markdown / Plain / JSON.
 
-![status](https://img.shields.io/badge/status-stable-success) ![type](https://img.shields.io/badge/type-skill-blue) ![style](https://img.shields.io/badge/style-glassmorphism-orange)
+![status](https://img.shields.io/badge/status-stable-success) ![type](https://img.shields.io/badge/type-skill-blue) ![style](https://img.shields.io/badge/style-glassmorphism-orange) ![license](https://img.shields.io/badge/license-MIT--0-lightgrey)
 
 ---
 
-## What it does
+## See it in action
 
-Design review usually goes one of two ways:
-1. **Screenshots + numbered red circles in Figma** — slow, fragmented, hard to ship.
+**Activate** — a dark glass pill in the top-right corner. Click it or press `M`, then click anywhere on the page to start dropping pins.
+
+![Empty state — toggle ON, annotation panel ready](screenshots/01-empty-state.png)
+
+**Annotate** — every click drops a coral-gradient pin and opens an inline note popup. Press `Enter` to save, the pin gets a small coral dot indicating "has note." Notes accumulate in the side panel — click "Copy all" to grab them as Markdown.
+
+![Pinning in action — two pins with notes, popup open for #2](screenshots/02-with-pins.png)
+
+The output you'd paste into Notion / Linear / Lark:
+
+```markdown
+**1.** change the color to red
+   <sub>#header_logo · `#header_logo`</sub>
+
+**2.** add more picture
+   <sub>[data-mm-label] · `[data-mm-label]`</sub>
+```
+
+---
+
+## Why this exists
+
+Design review is usually one of two things:
+
+1. **Screenshots with red circles in Figma** — slow, fragmented, hard to ship.
 2. **"On the third card from the left, the price font is too small…"** — verbose, lossy, easy to miss.
 
 HTML Mark collapses both into a single workflow:
 
-> **Click → write what's wrong → press Enter → copy to clipboard → paste into Notion / Linear / Lark.**
+> **Click → write what's wrong → press Enter → copy → paste.**
 
-The output is structured Markdown you can drop straight into any review tool.
-
-```markdown
-**1.** Change "95+" to "92"
-   <sub>div.metric-num · "95+" · `div.metric-num`</sub>
-
-**2.** This label should be red as a warning state
-   <sub>div.metric-label · "飞轮数据回流" · `div.metric-label`</sub>
-```
+The output is structured Markdown ready for any review tool. The reviewer's hands never leave the keyboard.
 
 ---
 
-## How to use
+## Install
 
-### In Claude Code (recommended)
-
-Once installed, just ask:
-
-```
-给这个 HTML 加上 html-mark
-```
-
-or in English:
-
-```
-Add mark mode to /path/to/prototype.html
-```
-
-Claude will inject the runtime as a `<script>` block before `</body>`, leaving the HTML self-contained.
-
-### Manual install
+### Via ClawHub (recommended)
 
 ```bash
-# Inline copy into an HTML file (recommended for prototypes you'll email)
-cat ~/.claude/skills/html-mark/html-mark.js
-# then paste it inside <script>…</script> before </body>
+clawhub install html-mark
+```
 
-# Or reference as external script (recommended for multi-page projects)
+The skill auto-loads in Claude Code. Then in any chat:
+
+```
+Add html-mark to /path/to/prototype.html
+```
+
+Claude injects the runtime as a `<script>` block before `</body>`, keeping the HTML self-contained so you can email or AirDrop it.
+
+### Manual
+
+```bash
+# Option A: inline (best for single-file prototypes)
+cat ~/.claude/skills/html-mark/html-mark.js
+# paste inside <script>…</script> right before </body>
+
+# Option B: external script (best for multi-page projects)
 <script src="./html-mark.js"></script>
 ```
 
-### Bookmarklet (any web page)
+### Bookmarklet (any URL, no source access needed)
 
-Generate a self-contained bookmarklet that works on any URL:
+Generate a self-contained bookmarklet that works on any page:
 
 ```bash
 echo "javascript:$(python3 -c "
@@ -69,7 +82,7 @@ print(urllib.parse.quote(js, safe=''))
 ")"
 ```
 
-Save the output as a browser bookmark — click it on any page to enter mark mode.
+Save as a browser bookmark. Click it on any page to enter mark mode. See [`examples/advanced.md`](examples/advanced.md) for the hosted variant and CSP caveats.
 
 ---
 
@@ -87,11 +100,13 @@ Save the output as a browser bookmark — click it on any page to enter mark mod
 
 ## Visual style
 
-- **Toggle**: dark glass pill (top-right). ON state shows a glowing coral-gradient dot + honey-colored text.
-- **Pin**: 22px coral-gradient orb (`#ff8d6b → #ffaf7a → #ffc890`) with white border + soft glow. Wears a coral dot once it has a note.
-- **Note popup**: real glassmorphism (`backdrop-filter: blur(24px) saturate(160%)`) with a gradient highlight line on top. Drops in next to the pin.
-- **Panel**: glass with gradient top accent, draggable, collapsible to a single-row badge.
-- **Toast**: dark glass capsule, bottom center, fades after 2s.
+| Element | Look |
+|---|---|
+| **Toggle** | Dark glass pill, top-right. ON state: glowing coral-gradient dot + honey text. |
+| **Pin** | 22px coral-gradient orb (`#ff8d6b → #ffaf7a → #ffc890`), white border, soft coral glow. A coral dot appears on the top-right corner once it has a note. |
+| **Note popup** | Real glassmorphism (`backdrop-filter: blur(24px) saturate(160%)`), gradient highlight line on top, appears next to its pin. |
+| **Panel** | Glass card, draggable header, collapsible to a single-row badge. List items with a note show a vertical coral accent bar on the left. |
+| **Toast** | Dark glass capsule, bottom center, fades after 2s. |
 
 All UI uses `.mm-*` class prefixes — guaranteed not to collide with your target page's CSS.
 
@@ -99,47 +114,50 @@ All UI uses `.mm-*` class prefixes — guaranteed not to collide with your targe
 
 ## Custom labels
 
-Pin labels are inferred from `id` / `aria-label` / button text / heading level. For semantically unclear elements (e.g. a generic `<div>` representing a card), add:
+Pin labels are auto-inferred from `id` / `aria-label` / button text / heading level. For semantically opaque elements (a generic `<div>` representing a card, say), set:
 
 ```html
 <div class="card" data-mm-label="Plan card: Mini">…</div>
 ```
 
-The pin label will use `data-mm-label` verbatim, making the copied output much easier to read.
+The pin's label will use `data-mm-label` verbatim, making the copied output much easier to read.
 
 ---
 
 ## Export formats
 
-In the panel footer, pick the export format that fits your downstream tool:
+Pick the format that fits your downstream tool from the panel footer dropdown:
 
 | Format | Best for |
 |---|---|
 | **Markdown** (default) | Notion, Linear, GitHub issues, Lark docs |
 | **Plain** | Slack / chat, quick text dumps |
-| **JSON** | Hand-off to developers, programmatic processing |
+| **JSON** | Programmatic processing, developer handoff |
 
 ---
 
 ## Why glassmorphism?
 
-The skill is invoked across many target pages — light, dark, neutral, brand-heavy. A neutral chrome would either disappear on busy pages or feel out of place on premium designs. Glass with a warm coral accent:
+The skill gets invoked across many target pages — light, dark, neutral, brand-heavy. A neutral chrome would either disappear on busy pages or feel out of place on premium designs. Glass with a warm coral accent:
 
-- Stays legible on any background (the blur + saturate carries enough contrast)
-- Feels native to high-end product UIs (Vision Pro / Stripe / Linear vocabulary)
+- Stays legible on any background (blur + saturate carries enough contrast)
+- Feels native to high-end product UIs (Vision Pro / Stripe / Linear visual vocabulary)
 - Coral palette is warm but professional — won't clash with brand colors
 
-If you prefer a different accent palette, fork and swap the `linear-gradient(135deg, #ff8d6b 0%, #ffaf7a 55%, #ffc890 100%)` value across the CSS — it's the only color token used for accents.
+Want a different accent? Fork and swap the `linear-gradient(135deg, #ff8d6b 0%, #ffaf7a 55%, #ffc890 100%)` value across the CSS — it's the only color token used for accents.
 
 ---
 
-## Files
+## Repository layout
 
 ```
 html-mark/
 ├── SKILL.md           # ClawHub metadata + invocation guide
 ├── README.md          # This file
 ├── html-mark.js       # Self-contained runtime (~600 lines, single file)
+├── screenshots/       # Demo images shown above
+│   ├── 01-empty-state.png
+│   └── 02-with-pins.png
 ├── examples/
 │   ├── basic.md       # Scenario A: inject into one HTML
 │   └── advanced.md    # Scenario C: build a bookmarklet
@@ -151,10 +169,11 @@ html-mark/
 
 ## Versions
 
-- **1.0.0** (2026-05-18) — Glass + coral redesign with inline note popups, keyboard shortcuts, draggable panel, MD/Plain/JSON export. First public release on ClawHub.
+- **1.1.0** (2026-05-19) — Add demo screenshots, all docs translated to English. No runtime changes.
+- **1.0.0** (2026-05-19) — Initial release: glass UI, coral pins, inline note popups, draggable panel, Markdown/Plain/JSON export, keyboard shortcuts. (Originally published under the `mark-mode` slug; renamed to `html-mark` to make scope clearer.)
 
 ---
 
 ## License
 
-MIT. Take it, fork it, ship it.
+MIT-0 — take it, fork it, ship it. No attribution required.

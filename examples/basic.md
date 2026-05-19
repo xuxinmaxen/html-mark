@@ -5,13 +5,13 @@ The most common scenario. You have a static HTML prototype on disk (a Figma expo
 ## Prompt
 
 ```
-给 ~/Downloads/landing-v2.html 加上 html-mark
+Add html-mark to /Users/me/work/proto.html
 ```
 
-or
+or simply:
 
 ```
-Add mark mode to /Users/me/work/proto.html
+Mark up ~/Downloads/landing-v2.html for review
 ```
 
 ## What the skill does
