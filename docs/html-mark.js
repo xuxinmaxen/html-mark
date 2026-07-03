@@ -2,7 +2,12 @@
  * HTML Mark — drop-in click-to-annotate overlay for HTML prototypes.
  *
  * Click any element to drop a numbered pin, then write what you'd change.
- * Copy out as Markdown / Plain / JSON for review handoff.
+ * Copy out as Markdown / Plain / JSON for review handoff — or "For AI",
+ * a format with unique CSS selectors + HTML snapshots built to paste
+ * straight into a coding agent (Claude Code etc.) for one-pass fixes.
+ *
+ * Pins anchor to their target element (they survive resizes and responsive
+ * reflows) and persist in localStorage per page, restoring on reload.
  *
  * Keyboard:
  *   M           toggle mark mode (when not typing)
@@ -22,7 +27,11 @@
   let nextId = 1;
   let activePinId = null;
   let lastHlEl = null;
+  let hoverHlEl = null;
   let notePop = null;
+  let undoStash = null;
+
+  const STORE_KEY = 'html-mark:' + location.pathname;
 
   // ---------- Styles ----------
   const css = `
@@ -36,11 +45,15 @@ body.mm-on .mm-note-pop, body.mm-on .mm-note-pop * { cursor: default !important;
 body.mm-on .mm-note-pop textarea { cursor: text !important; }
 body.mm-on .mm-pin { cursor: pointer !important; }
 
-.mm-target-hl {
+.mm-target-hl, .mm-hover-hl {
   outline: 2px solid rgba(255,141,107,0.85) !important;
   outline-offset: 2px !important;
   box-shadow: 0 0 0 6px rgba(255,141,107,0.14) !important;
   transition: outline 0.15s ease, box-shadow 0.15s ease !important;
+}
+.mm-hover-hl {
+  outline-style: dashed !important;
+  box-shadow: 0 0 0 6px rgba(255,141,107,0.1) !important;
 }
 
 /* ---------- Toggle: glass pill ---------- */
@@ -471,6 +484,14 @@ body.mm-on .mm-pin { cursor: pointer !important; }
   -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 .mm-toast.show { opacity: 1; transform: translate(-50%, -4px); }
+.mm-toast.mm-undoable { pointer-events: auto; }
+.mm-undo-btn {
+  background: none; border: none; cursor: pointer;
+  color: #ffd29c; font-weight: 700; font-size: 12.5px;
+  font-family: inherit; padding: 0; margin-left: 12px;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.mm-undo-btn:hover { color: #ffc890; }
 
 @media (prefers-reduced-motion: reduce) {
   .mm-pin, .mm-toggle, .mm-item, .mm-btn, .mm-panel-iconbtn, .mm-toast,
@@ -505,6 +526,7 @@ body.mm-on .mm-pin { cursor: pointer !important; }
     '      <option value="md">Markdown</option>' +
     '      <option value="txt">Plain</option>' +
     '      <option value="json">JSON</option>' +
+    '      <option value="ai">For AI</option>' +
     '    </select>' +
     '    <button class="mm-btn" id="mm-clear">Clear</button>' +
     '    <button class="mm-btn primary" id="mm-copy">Copy all</button>' +
@@ -527,7 +549,13 @@ body.mm-on .mm-pin { cursor: pointer !important; }
     setupPanelDrag();
     document.addEventListener('click', handleClick, true);
     document.addEventListener('keydown', handleKey);
+    document.addEventListener('mousemove', handleHover, true);
+    window.addEventListener('resize', scheduleReposition);
+    if (window.ResizeObserver) {
+      new ResizeObserver(scheduleReposition).observe(document.documentElement);
+    }
     render();
+    restore();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
@@ -542,7 +570,7 @@ body.mm-on .mm-pin { cursor: pointer !important; }
     panel.classList.toggle('show', markMode);
     toggle.classList.toggle('on', markMode);
     toggle.querySelector('.mm-toggle-txt').textContent = markMode ? 'Marking' : 'Mark';
-    if (!markMode) closeNotePop();
+    if (!markMode) { closeNotePop(); clearHoverHl(); }
   }
 
   function togglePanelCollapse() {
@@ -583,32 +611,62 @@ body.mm-on .mm-pin { cursor: pointer !important; }
     return (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   }
 
-  function getContext() {
-    const url = location.pathname + (location.hash || '');
-    const title = document.title || '';
-    return title ? title + ' (' + url + ')' : url;
+  // Unique, reproducible CSS path — precise enough for an AI agent (or
+  // querySelector) to find exactly this element, unlike the human label.
+  function cssPath(el) {
+    if (!el || el.nodeType !== 1) return '';
+    const parts = [];
+    let cur = el;
+    while (cur && cur.nodeType === 1 && cur !== document.body && cur !== document.documentElement) {
+      if (cur.id) {
+        parts.unshift('#' + (window.CSS && CSS.escape ? CSS.escape(cur.id) : cur.id));
+        return parts.join(' > ');
+      }
+      let sel = cur.tagName.toLowerCase();
+      const parent = cur.parentElement;
+      if (parent) {
+        const sameTag = Array.prototype.filter.call(parent.children, function (c) {
+          return c.tagName === cur.tagName;
+        });
+        if (sameTag.length > 1) sel += ':nth-of-type(' + (sameTag.indexOf(cur) + 1) + ')';
+      }
+      parts.unshift(sel);
+      cur = parent;
+    }
+    return parts.length ? 'body > ' + parts.join(' > ') : '';
   }
 
-  function handleClick(e) {
-    if (!markMode) return;
-    if (e.target.closest('.mm-ui')) return;
-    if (e.target.closest('.mm-pin')) return;
-    if (e.target.closest('.mm-note-pop')) return;
+  // ---------- Pin positioning (anchored to target element) ----------
+  // Pins remember their position as a fraction of the target's box, so they
+  // stay glued to the element through resizes and responsive reflows.
+  // Absolute page coords are kept only as a fallback for detached targets.
+  function positionPin(ann) {
+    const t = ann.targetEl;
+    if (t && t.nodeType === 1 && t.isConnected && typeof ann.relX === 'number') {
+      const r = t.getBoundingClientRect();
+      if (r.width || r.height) {
+        ann.pageX = r.left + window.scrollX + ann.relX * r.width;
+        ann.pageY = r.top + window.scrollY + ann.relY * r.height;
+      }
+    }
+    ann.pinEl.style.left = (ann.pageX - 11) + 'px';
+    ann.pinEl.style.top = (ann.pageY - 11) + 'px';
+  }
 
-    e.preventDefault();
-    e.stopPropagation();
+  let repoRaf = 0;
+  function scheduleReposition() {
+    if (repoRaf) return;
+    repoRaf = requestAnimationFrame(function () {
+      repoRaf = 0;
+      annotations.forEach(positionPin);
+    });
+  }
 
-    const desc = describeElement(e.target);
-    const ctx = getContext();
-    const id = nextId++;
-
+  function buildPin(ann) {
     const pin = document.createElement('div');
     pin.className = 'mm-pin';
-    pin.dataset.id = id;
-    pin.style.left = (e.pageX - 11) + 'px';
-    pin.style.top = (e.pageY - 11) + 'px';
-
-    pin.appendChild(document.createTextNode(String(id)));
+    pin.dataset.id = ann.id;
+    pin.appendChild(document.createTextNode(String(ann.id)));
 
     const del = document.createElement('span');
     del.className = 'mm-pin-del';
@@ -623,18 +681,90 @@ body.mm-on .mm-pin { cursor: pointer !important; }
       ev.stopPropagation();
       if (ev.target === del) return;
       const aid = parseInt(pin.dataset.id, 10);
-      const ann = annotations.find(function (a) { return a.id === aid; });
-      if (ann) openNotePop(ann);
+      const a = annotations.find(function (x) { return x.id === aid; });
+      if (a) openNotePop(a);
     });
 
     document.body.appendChild(pin);
+    ann.pinEl = pin;
+    positionPin(ann);
+    return pin;
+  }
+
+  // ---------- Persistence ----------
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(annotations.map(function (a) {
+        return {
+          id: a.id, note: a.note, label: a.label, selector: a.selector,
+          path: a.path, text: a.text, html: a.html,
+          relX: a.relX, relY: a.relY, pageX: a.pageX, pageY: a.pageY
+        };
+      })));
+    } catch (e) { /* storage unavailable or full — annotations stay in-memory */ }
+  }
+
+  function restore() {
+    let stored;
+    try { stored = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { return; }
+    if (!Array.isArray(stored) || stored.length === 0) return;
+    stored.forEach(function (s) {
+      let target = null;
+      if (s.path) {
+        try { target = document.querySelector(s.path); } catch (e) { /* stale path */ }
+      }
+      const ann = {
+        id: s.id, ctx: getContext(),
+        label: s.label, selector: s.selector, path: s.path,
+        text: s.text, html: s.html, note: s.note || '',
+        relX: s.relX, relY: s.relY, pageX: s.pageX, pageY: s.pageY,
+        targetEl: target, pinEl: null
+      };
+      annotations.push(ann);
+      buildPin(ann);
+    });
+    nextId = annotations.reduce(function (m, a) { return Math.max(m, a.id); }, 0) + 1;
+    render();
+    showToast('Restored ' + annotations.length + ' annotation' + (annotations.length > 1 ? 's' : '') + ' from last session');
+  }
+
+  function getContext() {
+    const url = location.pathname + (location.hash || '');
+    const title = document.title || '';
+    return title ? title + ' (' + url + ')' : url;
+  }
+
+  function handleClick(e) {
+    if (!markMode) return;
+    if (e.target.closest('.mm-ui')) return;
+    if (e.target.closest('.mm-pin')) return;
+    if (e.target.closest('.mm-note-pop')) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    clearHoverHl();
+
+    const desc = describeElement(e.target);
+    const id = nextId++;
+
     const ann = {
-      id: id, ctx: ctx,
+      id: id, ctx: getContext(),
       label: desc.label, selector: desc.selector, text: desc.text,
-      note: '', pinEl: pin, targetEl: desc.target
+      path: cssPath(desc.target),
+      html: desc.target && desc.target.outerHTML ? desc.target.outerHTML.replace(/\s+/g, ' ').slice(0, 200) : '',
+      note: '', pinEl: null, targetEl: desc.target,
+      pageX: e.pageX, pageY: e.pageY
     };
+    if (desc.target && desc.target.getBoundingClientRect) {
+      const r = desc.target.getBoundingClientRect();
+      ann.relX = r.width ? (e.clientX - r.left) / r.width : 0.5;
+      ann.relY = r.height ? (e.clientY - r.top) / r.height : 0.5;
+    }
+
+    buildPin(ann);
     annotations.push(ann);
     render();
+    save();
     openNotePop(ann);
   }
 
@@ -689,6 +819,7 @@ body.mm-on .mm-pin { cursor: pointer !important; }
         ann.note = ta.value.trim();
         closeNotePop();
         render();
+        save();
       } else if (ev.key === 'Escape') {
         ev.preventDefault();
         closeNotePop();
@@ -707,7 +838,7 @@ body.mm-on .mm-pin { cursor: pointer !important; }
       if (notePop.contains(ev.target)) return;
       if (ev.target.closest && ev.target.closest('.mm-pin')) return;
       const val = ta.value.trim();
-      if (val !== (ann.note || '')) { ann.note = val; render(); }
+      if (val !== (ann.note || '')) { ann.note = val; render(); save(); }
       closeNotePop();
       document.removeEventListener('mousedown', outsideHandler, true);
     }
@@ -720,6 +851,39 @@ body.mm-on .mm-pin { cursor: pointer !important; }
       if (a && a.pinEl) a.pinEl.classList.remove('mm-pin-active');
       document.querySelectorAll('.mm-item.active').forEach(function (it) { it.classList.remove('active'); });
       activePinId = null;
+    }
+  }
+
+  // ---------- Hover preview ----------
+  // While marking, show a dashed outline on the element a click would
+  // annotate (the same element describeElement would resolve to), so
+  // "what will I pin?" is answered before the click, not after.
+  let hoverRaf = 0;
+  function handleHover(e) {
+    if (!markMode || notePop) { if (hoverHlEl) clearHoverHl(); return; }
+    const raw = e.target;
+    if (hoverRaf) return;
+    hoverRaf = requestAnimationFrame(function () {
+      hoverRaf = 0;
+      if (!markMode || notePop) { clearHoverHl(); return; }
+      if (!raw || !raw.closest || raw.closest('.mm-ui, .mm-pin, .mm-note-pop')) {
+        clearHoverHl();
+        return;
+      }
+      const target = describeElement(raw).target;
+      if (target === hoverHlEl) return;
+      clearHoverHl();
+      if (target && target !== document.body && target.nodeType === 1) {
+        hoverHlEl = target;
+        target.classList.add('mm-hover-hl');
+      }
+    });
+  }
+
+  function clearHoverHl() {
+    if (hoverHlEl) {
+      hoverHlEl.classList.remove('mm-hover-hl');
+      hoverHlEl = null;
     }
   }
 
@@ -758,14 +922,32 @@ body.mm-on .mm-pin { cursor: pointer !important; }
     });
     nextId = annotations.length + 1;
     render();
+    save();
   }
 
   function clearAll() {
+    if (annotations.length === 0) return;
     closeNotePop();
+    undoStash = annotations;
     annotations.forEach(function (a) { a.pinEl && a.pinEl.remove(); });
     annotations = [];
     nextId = 1;
     render();
+    save();
+    showUndoToast('Cleared ' + undoStash.length + ' annotation' + (undoStash.length > 1 ? 's' : ''));
+  }
+
+  function undoClear() {
+    if (!undoStash) return;
+    annotations = undoStash;
+    undoStash = null;
+    annotations.forEach(function (a) {
+      if (a.pinEl) { document.body.appendChild(a.pinEl); positionPin(a); }
+    });
+    nextId = annotations.reduce(function (m, a) { return Math.max(m, a.id); }, 0) + 1;
+    render();
+    save();
+    showToast('✓ Annotations restored');
   }
 
   // ---------- Render ----------
@@ -863,10 +1045,28 @@ body.mm-on .mm-pin { cursor: pointer !important; }
             note: a.note,
             label: a.label,
             text: a.text,
-            selector: a.selector
+            selector: a.selector,
+            path: a.path || '',
+            html: a.html || ''
           };
         })
       }, null, 2);
+    } else if (fmt === 'ai') {
+      // Built to paste straight into a coding agent: unique selector +
+      // HTML snapshot per item, so the agent edits the right element
+      // without guessing from the human-readable label.
+      txt = 'Apply the following ' + annotations.length + ' review annotation' +
+        (annotations.length > 1 ? 's' : '') + ' to this page: ' + ctx + '\n' +
+        'Each item has the reviewer\'s note, the exact CSS selector of the annotated element, ' +
+        'and an HTML snapshot of that element at review time (for disambiguation if the DOM has changed). ' +
+        'Make the requested changes.\n\n' +
+        annotations.map(function (a, i) {
+          const note = a.note || '(no written note — the reviewer flagged this element for attention)';
+          return (i + 1) + '. ' + note + '\n' +
+            '   selector: ' + (a.path || a.selector) + '\n' +
+            (a.html ? '   element: ' + a.html + '\n' : '') +
+            '   label: ' + a.label + (a.text ? ' · "' + a.text + '"' : '');
+        }).join('\n\n');
     } else {
       txt = annotations.map(function (a, i) {
         const n = i + 1;
@@ -885,9 +1085,29 @@ body.mm-on .mm-pin { cursor: pointer !important; }
 
   function showToast(msg) {
     toast.textContent = msg;
+    toast.classList.remove('mm-undoable');
     toast.classList.add('show');
     clearTimeout(showToast._t);
     showToast._t = setTimeout(function () { toast.classList.remove('show'); }, 2000);
+  }
+
+  function showUndoToast(msg) {
+    toast.textContent = msg;
+    const btn = document.createElement('button');
+    btn.className = 'mm-undo-btn';
+    btn.textContent = 'Undo';
+    btn.addEventListener('click', function () {
+      undoClear();
+      toast.classList.remove('show', 'mm-undoable');
+      clearTimeout(showToast._t);
+    });
+    toast.appendChild(btn);
+    toast.classList.add('show', 'mm-undoable');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () {
+      toast.classList.remove('show', 'mm-undoable');
+      undoStash = null;
+    }, 5000);
   }
 
   // ---------- Panel drag ----------
