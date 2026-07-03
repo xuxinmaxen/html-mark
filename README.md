@@ -4,6 +4,10 @@
 
 ![status](https://img.shields.io/badge/status-stable-success) ![type](https://img.shields.io/badge/type-skill-blue) ![style](https://img.shields.io/badge/style-glassmorphism-orange) ![license](https://img.shields.io/badge/license-MIT--0-lightgrey)
 
+### ▶︎ [**Try it live — no install**](https://xuxinmaxen.github.io/html-mark/)
+
+A fake product page you can annotate right now: press `M`, click anything, write a note, copy it out as Markdown. 30 seconds, nothing to set up.
+
 ---
 
 ## See it in action
