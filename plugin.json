@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "html-mark",
+  "version": "1.3.0",
+  "description": "Click-to-annotate overlay for HTML prototypes — drop coral-gradient pins on any HTML page, write feedback in an inline glass note popup, export as Markdown / Plain / JSON or a For-AI format built to paste into coding agents for one-pass fixes.",
+  "author": {
+    "name": "xuxinmaxen",
+    "url": "https://github.com/xuxinmaxen"
+  },
+  "homepage": "https://github.com/xuxinmaxen/html-mark",
+  "repository": "https://github.com/xuxinmaxen/html-mark",
+  "license": "MIT-0",
+  "keywords": ["annotation", "html", "review", "feedback", "design-review", "skill"]
+}

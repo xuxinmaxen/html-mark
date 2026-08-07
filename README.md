@@ -164,9 +164,12 @@ Want a different accent? Fork and swap the `linear-gradient(135deg, #ff8d6b 0%, 
 
 ```
 html-mark/
-├── SKILL.md           # ClawHub metadata + invocation guide
+├── plugin.json        # Agent Plugins 1.0.0 manifest (agent-plugins.org)
 ├── README.md          # This file
-├── html-mark.js       # Self-contained runtime (~600 lines, single file)
+├── skills/
+│   └── html-mark/
+│       ├── SKILL.md       # Skill metadata + invocation guide
+│       └── html-mark.js   # Self-contained runtime (~600 lines, single file)
 ├── screenshots/       # Demo images shown above
 │   ├── 01-empty-state.png
 │   └── 02-with-pins.png
@@ -177,10 +180,13 @@ html-mark/
     └── test.md        # Manual smoke test checklist
 ```
 
+This repository is packaged as an [Agent Plugins](https://agent-plugins.org) 1.0.0 plugin: any compatible client (Codex, ChatGPT, Cursor, GitHub Copilot, Kiro, VS Code, Claude Code) can discover and load the skill from the standard `skills/` layout. ClawHub publishing works from the `skills/html-mark/` directory.
+
 ---
 
 ## Versions
 
+- **1.3.0** (2026-08-07) — Package as an [Agent Plugins](https://agent-plugins.org) 1.0.0 plugin: add `plugin.json` manifest, move `SKILL.md` + `html-mark.js` into `skills/html-mark/`. No runtime changes.
 - **1.1.1** (2026-05-19) — Embed demo screenshots in SKILL.md (the page ClawHub renders) using absolute GitHub raw URLs, so images are visible on both GitHub and ClawHub. Swap screenshot filenames to match content.
 - **1.1.0** (2026-05-19) — Add demo screenshots, all docs translated to English. No runtime changes.
 - **1.0.0** (2026-05-19) — Initial release: glass UI, coral pins, inline note popups, draggable panel, Markdown/Plain/JSON export, keyboard shortcuts. (Originally published under the `mark-mode` slug; renamed to `html-mark` to make scope clearer.)

@@ -1,6 +1,6 @@
 ---
 name: html-mark
-version: 1.2.0
+version: 1.3.0
 title: HTML Mark — Click-to-annotate overlay for HTML prototypes
 description: Drop coral-gradient pins on any HTML page, write feedback in an inline glass note popup, copy out as Markdown / Plain / JSON — or a For-AI format (unique CSS selector + HTML snapshot per pin) built to paste into Claude Code for one-pass fixes. Pins anchor to their elements and persist in localStorage. Glass-morphism aesthetic, keyboard-friendly, self-contained single file.
 author: xuxinmaxen
